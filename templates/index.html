@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suburb Livability Assessment - Microburbs</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Suburb Livability Assessment</h1>
+            <p class="subtitle">Understanding Community, Market & Quality of Life</p>
+        </header>
+
+        <!-- Settings Panel -->
+        <div class="settings-panel">
+            <div class="settings-header" id="settingsToggle">
+                <span class="settings-title">⚙️ Settings</span>
+                <span class="settings-chevron">▼</span>
+            </div>
+            <div class="settings-content" id="settingsContent">
+                <div class="settings-grid">
+                    <div class="settings-group">
+                        <label for="suburbInput">Suburb Name</label>
+                        <input type="text" id="suburbInput" value="Belmont North" placeholder="Enter suburb name">
+                    </div>
+                    <div class="settings-group">
+                        <label for="stateInput">State</label>
+                        <select id="stateInput">
+                            <option value="NSW" selected>NSW</option>
+                            <option value="VIC">VIC</option>
+                            <option value="QLD">QLD</option>
+                            <option value="SA">SA</option>
+                            <option value="WA">WA</option>
+                            <option value="TAS">TAS</option>
+                            <option value="NT">NT</option>
+                            <option value="ACT">ACT</option>
+                        </select>
+                    </div>
+                    <div class="settings-group settings-api-key">
+                        <label for="apiKeyInput">API Key (optional - use for non-demo data)</label>
+                        <div class="input-with-toggle">
+                            <input type="password" id="apiKeyInput" value="test" placeholder="Enter API key">
+                            <button type="button" class="btn-toggle-password" id="toggleApiKey">👁️</button>
+                        </div>
+                        <small class="settings-help">Default: "test" (demo mode - only Belmont North, NSW available)</small>
+                    </div>
+                    <div class="settings-actions">
+                        <button class="btn-load-data" id="loadDataBtn">🔄 Load Data</button>
+                        <button class="btn-reset" id="resetSettingsBtn">↺ Reset to Demo</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-card" id="suburbInfo">
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="info-label">Suburb:</span>
+                    <span class="info-value" id="suburbName">Loading...</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">State:</span>
+                    <span class="info-value" id="stateName">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Postcode:</span>
+                    <span class="info-value" id="postcode">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Region:</span>
+                    <span class="info-value" id="region">-</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            <!-- Key Highlights -->
+            <div class="card hero highlights-hero">
+                <h2>Key Highlights</h2>
+                <div id="highlights">
+                    <div class="loading">Analyzing data...</div>
+                </div>
+            </div>
+
+            <!-- Livability Scores -->
+            <div class="card large">
+                <h2>Livability Scores</h2>
+                <div class="livability-controls">
+                    <div class="controls-header">
+                        <span class="controls-label">Toggle Dimensions:</span>
+                        <div class="controls-actions">
+                            <button class="btn-small" id="selectAllLivability">All</button>
+                            <button class="btn-small" id="deselectAllLivability">None</button>
+                        </div>
+                    </div>
+                    <div id="livabilityToggles" class="toggle-group"></div>
+                </div>
+                <canvas id="livabilityChart"></canvas>
+                <p class="chart-insight">💡 Click dimension labels to see detailed narratives. Use toggles above to focus on specific aspects.</p>
+                <div id="livabilityNarrative" class="narrative-panel"></div>
+            </div>
+
+            <!-- Population Trends -->
+            <div class="card large">
+                <h2>Population Trends</h2>
+                <canvas id="populationChart"></canvas>
+                <p class="chart-insight" id="populationInsight"></p>
+                <p class="chart-instruction">💡 Click two points on the chart to compare population growth</p>
+                <div id="populationComparison" class="comparison-panel">
+                    <h4>📊 Population Comparison</h4>
+                    <div class="comparison-grid">
+                        <div class="comparison-item">
+                            <label>Start Date</label>
+                            <div class="value" id="popCompareDate1">-</div>
+                        </div>
+                        <div class="comparison-item">
+                            <label>End Date</label>
+                            <div class="value" id="popCompareDate2">-</div>
+                        </div>
+                    </div>
+                    <div class="comparison-result">
+                        <div class="metric">
+                            <span class="metric-label">Population Change</span>
+                            <span class="metric-value" id="popCompareChange">-</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Percentage Growth</span>
+                            <span class="metric-value" id="popComparePercentage">-</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Time Period</span>
+                            <span class="metric-value" id="popCompareTimePeriod">-</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Annual Growth Rate</span>
+                            <span class="metric-value" id="popCompareAnnualGrowth">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Age Distribution -->
+            <div class="card">
+                <h2>Age Distribution</h2>
+                <canvas id="ageChart"></canvas>
+                <p class="chart-insight" id="ageInsight"></p>
+            </div>
+
+            <!-- Income Distribution -->
+            <div class="card">
+                <h2>Income Distribution</h2>
+                <canvas id="incomeChart"></canvas>
+                <p class="chart-insight" id="incomeInsight"></p>
+            </div>
+
+            <!-- Market Price Trends - HERO -->
+            <div class="card hero">
+                <h2>Market Price History (2003-2025)</h2>
+                <canvas id="marketChart"></canvas>
+                <p class="chart-insight" id="marketInsight"></p>
+                <p class="chart-instruction">💡 Click two points on the chart to compare prices and calculate growth</p>
+                <div id="marketComparison" class="comparison-panel">
+                    <h4>📊 Date Comparison</h4>
+                    <div class="comparison-grid">
+                        <div class="comparison-item">
+                            <label>Start Date</label>
+                            <div class="value" id="compareDate1">-</div>
+                        </div>
+                        <div class="comparison-item">
+                            <label>End Date</label>
+                            <div class="value" id="compareDate2">-</div>
+                        </div>
+                    </div>
+                    <div class="comparison-result">
+                        <div class="metric">
+                            <span class="metric-label">Price Change (Houses)</span>
+                            <span class="metric-value" id="comparePriceChange">-</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Percentage Growth</span>
+                            <span class="metric-value" id="comparePercentage">-</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Time Period</span>
+                            <span class="metric-value" id="compareTimePeriod">-</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Annual Growth Rate</span>
+                            <span class="metric-value" id="compareAnnualGrowth">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Property Map - HERO -->
+            <div class="card hero">
+                <h2>Current Property Listings</h2>
+                <div id="propertyMap"></div>
+                <p class="chart-insight" id="mapInsight"></p>
+            </div>
+        </div>
+
+        <footer>
+            <p>Data provided by <strong>Microburbs API</strong> | Demo: Belmont North, NSW</p>
+        </footer>
+    </div>
+
+    <div id="error" class="error-toast" style="display: none;"></div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
